@@ -1,0 +1,23 @@
+name: drewary
+
+services:
+  backend:
+    image: yjk1101/drewary-backend:latest
+    build:
+      context: .
+    env_file: .env
+    environment:
+      CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "8000:8000"
+
+  frontend:
+    image: yjk1101/drewary-frontend:latest
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
