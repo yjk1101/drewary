@@ -1,0 +1,14 @@
+# 패키지 (컨테이너 안에서 npm ci로 새로 설치)
+node_modules/
+
+# 빌드 결과물 (컨테이너 안에서 새로 생성)
+dist/
+
+# 안드로이드 앱 프로젝트 (웹 빌드에 사용하지 않음)
+android/
+
+# 로그
+*.log
+
+# 주의: .env.local은 제외하지 않는다.
+# 빌드할 때 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY를 이 파일에서 읽는다.

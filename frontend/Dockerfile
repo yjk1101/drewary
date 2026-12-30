@@ -1,6 +1,6 @@
 
 # 1단계: 빌드 (Node.js)
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 
 WORKDIR /app
 
