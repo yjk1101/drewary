@@ -8,18 +8,29 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
-      - name: Supabase DB 직접 조회
+      - name: 백엔드를 깨운 뒤 DB 조회
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          BASE_URL: https://drewary-backend-60jp.onrender.com
+          MAX_TRIES: "8"
+          WAIT_SECONDS: "30"
         run: |
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::SUPABASE_URL 또는 SUPABASE_ANON_KEY 시크릿이 비어 있습니다."
-            exit 1
-          fi
-          curl --fail-with-body --silent --show-error \
-            --retry 5 --retry-delay 20 --retry-all-errors --max-time 60 \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            "${SUPABASE_URL%/}/rest/v1/themes?select=*&limit=1"
+          # 200이 올 때까지 다시 호출한다. 끝까지 실패하면 HTTP 상태 코드를 실행 화면에 표시한다.
+          # (000 = 연결 실패 또는 시간 초과)
+          call() {
+            for i in $(seq 1 "$MAX_TRIES"); do
+              code=$(curl --silent --show-error --max-time 60 --output body.txt \
+                --write-out '%{http_code}' "$BASE_URL$1") || true
+              echo "$1 시도 $i/$MAX_TRIES: HTTP $code"
+              if [ "$code" = "200" ]; then return 0; fi
+              if [ "$i" -lt "$MAX_TRIES" ]; then sleep "$WAIT_SECONDS"; fi
+            done
+            head -c 500 body.txt 2>/dev/null || true
+            echo
+            echo "::error::$1 호출 실패 (마지막 HTTP 상태 코드: $code)"
+            return 1
+          }
+
+          call /api/v1/health || echo "서버 깨우기에 실패했지만 DB 조회를 시도합니다."
+          call /api/v1/themes
